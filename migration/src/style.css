@@ -1,0 +1,13 @@
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at center,#1a3a1c,#0d1f0f); color: white; font: 16px Arial,sans-serif; }
+main { max-width: 1616px; min-height: 100vh; margin: auto; padding: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+h1 { color: #ffd700; text-align: center; letter-spacing: 3px; text-shadow: 3px 3px #805500; }
+.game { width: min(100%, calc((100vh - 210px) * 2), 1600px); min-width: 1px; aspect-ratio: 2; overflow: hidden; border-radius: 14px; box-shadow: 0 0 0 3px #ffd700, 0 8px 32px #000; touch-action: none; }
+.game canvas { display: block; touch-action: none; }
+.stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
+.stats span, .stats button { color: #ffd700; background: #ffffff12; border: 1px solid #ffd70055; border-radius: 24px; padding: 8px 14px; font: inherit; }
+.stats b { color: white; }
+.stats button { cursor: pointer; min-width: 44px; min-height: 44px; }
+.stats button:focus-visible { outline: 3px solid white; }
+.instructions { text-align: center; color: #ddd; font-size: .8rem; margin: 8px 0 0; }
+@media (max-width: 600px) { h1 { font-size: 1.5rem; } }
