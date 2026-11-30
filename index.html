@@ -39,15 +39,16 @@
       <span class="label">Level</span>
       <span class="value" id="val-level">1</span>
     </div>
-    <div class="stat-pill" style="cursor:pointer;" id="mute-btn" title="Toggle sound (M)">🔊</div>
+    <button class="stat-pill control-btn" id="pause-btn" type="button" aria-label="Pause game">⏸</button>
+    <button class="stat-pill control-btn" id="mute-btn" type="button" aria-label="Mute sound" aria-pressed="false" title="Toggle sound (M)">🔊</button>
+    <button class="stat-pill control-btn" id="fs-btn" type="button" aria-label="Toggle fullscreen" title="Fullscreen (F)">⛶</button>
   </div>
 
   <!-- Controls hint -->
   <div id="controls-hint">
-    <kbd>SPACE</kbd> / <kbd>↑</kbd> Jump &nbsp;·&nbsp;
-    <kbd>R</kbd> Restart &nbsp;·&nbsp;
-    <kbd>M</kbd> Mute
+    <kbd>SPACE</kbd> Jump (twice = double jump) &nbsp;·&nbsp; <kbd>↓</kbd> Duck &nbsp;·&nbsp; <kbd>P</kbd> Pause &nbsp;·&nbsp; <kbd>F</kbd> Fullscreen &nbsp;·&nbsp; <kbd>M</kbd> Mute
   </div>
+  <div id="touch-hint">Tap to jump · Tap twice for double jump · Swipe down to duck · Use ⏸ to pause</div>
 
   <!-- JS files in dependency order -->
   <script src="storage.js"></script>
