@@ -8,6 +8,7 @@ test('desktop keyboard, pause and mute preference', async ({ page }) => {
   expect(await page.evaluate(() => [innerWidth, innerHeight])).toEqual([1280, 800]);
   await expect(page.locator('canvas[data-ready="true"]')).toBeVisible();
   await page.keyboard.press('Space');
+  await expect(page.locator('canvas')).toHaveAttribute('data-state', 'playing');
   await page.keyboard.press('p');
   await expect(page.getByRole('button', { name: 'Resume game' })).toBeVisible();
   await page.getByRole('button', { name: 'Resume game' }).click();
@@ -21,7 +22,7 @@ test('desktop keyboard, pause and mute preference', async ({ page }) => {
     requestAnimationFrame(sample);
   }));
   console.log('desktop frame sample', JSON.stringify(measurement));
-  await page.screenshot({ path: 'screenshots/phase2c-final-desktop.png' });
+  await page.screenshot({ path: 'test-results/desktop.png' });
   expect(errors).toEqual([]);
 });
 
@@ -34,7 +35,7 @@ test('mobile canvas and controls fit and touch can start', async ({ browser }) =
   await page.getByRole('button', { name: 'Pause game' }).click();
   await expect(page.getByRole('button', { name: 'Resume game' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
-  await page.screenshot({ path: 'screenshots/phase2c-final-mobile.png' }); await context.close();
+  await page.screenshot({ path: 'test-results/mobile.png' }); await context.close();
 });
 
 test('repeated pause, resume and restart remain responsive during a sustained run', async ({ page }) => {
@@ -42,6 +43,7 @@ test('repeated pause, resume and restart remain responsive during a sustained ru
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/'); await expect(page.locator('canvas[data-ready="true"]')).toBeVisible();
   await page.keyboard.press('Space');
+  await expect(page.locator('canvas')).toHaveAttribute('data-state', 'playing');
   for (let i = 0; i < 20; i++) {
     await page.keyboard.press('p'); await expect(page.getByRole('button', { name: 'Resume game' })).toBeVisible();
     await page.keyboard.press('p'); await expect(page.getByRole('button', { name: 'Pause game' })).toBeVisible();
@@ -61,9 +63,9 @@ test('title and game-over panels render and restart', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 }); await page.goto('/');
   const canvas = page.locator('canvas[data-ready="true"]'); await expect(canvas).toBeVisible();
   expect(await page.evaluate(() => [innerWidth, innerHeight])).toEqual([1280, 800]);
-  await page.screenshot({ path: 'screenshots/phase2c-final-title.png' });
+  await page.screenshot({ path: 'test-results/title.png' });
   await page.keyboard.press('Space');
   await expect(canvas).toHaveAttribute('data-state', 'gameover', { timeout: 50000 });
-  await page.screenshot({ path: 'screenshots/phase2c-final-gameover.png' });
+  await page.screenshot({ path: 'test-results/gameover.png' });
   await page.keyboard.press('r'); await expect(canvas).toHaveAttribute('data-state', 'playing');
 });

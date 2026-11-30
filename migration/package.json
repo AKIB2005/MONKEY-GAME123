@@ -8,6 +8,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run tests",
     "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1",
     "test:browser": "playwright test"
   },
   "dependencies": {
