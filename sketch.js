@@ -17,11 +17,12 @@ const muteBtn    = document.getElementById('mute-btn');
 const W = 800;
 const H = 400;
 let SC = 1;
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 function resize() {
   const fs = !!document.fullscreenElement;
   const maxW = fs ? Math.min(window.innerWidth, window.innerHeight * 2)
                   : Math.min(window.innerWidth - 16, (window.innerHeight - 190) * 2, 1600);
-  const cssW = Math.max(320, Math.floor(maxW || 800));
+  const cssW = Math.max(1, Math.floor(maxW || 1));
   canvas.style.width = cssW + 'px'; canvas.style.height = (cssW / 2) + 'px';
   SC = cssW / W * Math.min(window.devicePixelRatio || 1, 2);
   canvas.width = Math.round(W * SC); canvas.height = Math.round(H * SC);
@@ -29,9 +30,12 @@ function resize() {
 window.addEventListener('resize', resize);
 document.addEventListener('fullscreenchange', resize);
 resize();
-function toggleFullscreen() {
-  if (document.fullscreenElement) document.exitFullscreen();
-  else if (wrapper.requestFullscreen) wrapper.requestFullscreen();
+async function toggleFullscreen() {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else if (wrapper.requestFullscreen) await wrapper.requestFullscreen();
+    else showToast('Fullscreen unavailable');
+  } catch (e) { showToast('Fullscreen unavailable'); }
 }
 
 // ---- ASSET LOADING -----------------------------------------
@@ -111,27 +115,38 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('keyup', e => { keys[e.code] = false; });
 
-let touchY0 = 0;
+let touchY0 = 0, touchStartedPlaying = false;
 canvas.addEventListener('touchstart', e => {
   e.preventDefault();
   touchY0 = e.touches[0].clientY;
+  touchStartedPlaying = state === 'playing';
   if (state === 'gameover' || state === 'start') startGame();
   if (state === 'paused') togglePause();
 }, { passive: false });
 canvas.addEventListener('touchend', e => {   // tap = jump, swipe down = duck
   e.preventDefault();
+  if (!touchStartedPlaying || state !== 'playing') return;
   if (e.changedTouches[0].clientY - touchY0 > 35) duckTimer = 30;
-  else if (state === 'playing') jumpQueued = true;
+  else jumpQueued = true;
 }, { passive: false });
 const fsBtn = document.getElementById('fs-btn');
 fsBtn && fsBtn.addEventListener('click', toggleFullscreen);
 
 muteBtn && muteBtn.addEventListener('click', toggleMute);
+const pauseBtn = document.getElementById('pause-btn');
+pauseBtn && pauseBtn.addEventListener('click', togglePause);
 
 function toggleMute() {
   muted = !muted;
+  if (muted) SFX.cancelPending();
   Save.setMuted(muted);
-  if (muteBtn) muteBtn.textContent = muted ? '🔇' : '🔊';
+  updateMuteButton();
+}
+function updateMuteButton() {
+  if (!muteBtn) return;
+  muteBtn.textContent = muted ? '🔇' : '🔊';
+  muteBtn.setAttribute('aria-label', muted ? 'Unmute sound' : 'Mute sound');
+  muteBtn.setAttribute('aria-pressed', String(muted));
 }
 
 function playSound(name, ...args) {
@@ -188,6 +203,7 @@ function startGame() {
   jumpQueued = false;
   state = 'playing';
   updateHUD();
+  updatePauseButton();
 }
 
 // ---- HUD UPDATE (DOM) --------------------------------------
@@ -278,6 +294,7 @@ function update() {
   // Level-up detection
   currentLevel = lvlIdx + 1;
   if (currentLevel > lastLevel) {
+    updateHUD();
     lastLevel = currentLevel;
     showToast(`🏆 LEVEL ${currentLevel} — ${LEVELS[lvlIdx].name}!`);
     playSound('levelUp');
@@ -453,8 +470,8 @@ function render() {
   ctx.clearRect(0, 0, W, H);
 
   ctx.save();
-  if (FX.pulse > 0.01) { const z = 1 + FX.pulse * 0.03; ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-W / 2, -H / 2); }
-  if (shakeDuration > 0) {
+  if (!reducedMotion.matches && FX.pulse > 0.01) { const z = 1 + FX.pulse * 0.03; ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-W / 2, -H / 2); }
+  if (!reducedMotion.matches && shakeDuration > 0) {
     ctx.translate(
       (Math.random() - 0.5) * 9,
       (Math.random() - 0.5) * 5
@@ -472,7 +489,7 @@ function render() {
   drawAuras();
   particles.draw(ctx);
   drawFloats();
-  FX.drawNear(ctx, W, H, GROUND_Y, currentLevel, flash);
+  FX.drawNear(ctx, W, H, GROUND_Y, currentLevel, reducedMotion.matches ? flash * 0.3 : flash);
   drawHUDCanvas();
   drawPowerHUD();
 
@@ -772,9 +789,17 @@ function loop(ts) {
 function togglePause() {
   if (state === 'playing') state = 'paused';
   else if (state === 'paused') { state = 'playing'; lastTs = 0; acc = 0; }
+  updatePauseButton();
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'playing') state = 'paused'; });
-window.addEventListener('blur', () => { if (state === 'playing') state = 'paused'; });
+function updatePauseButton() {
+  if (!pauseBtn) return;
+  pauseBtn.textContent = state === 'paused' ? '▶' : '⏸';
+  pauseBtn.setAttribute('aria-label', state === 'paused' ? 'Resume game' : 'Pause game');
+}
+function clearInput() { Object.keys(keys).forEach(key => { keys[key] = false; }); jumpQueued = false; }
+function pauseOnFocusLoss() { clearInput(); if (state === 'playing') { state = 'paused'; updatePauseButton(); } }
+document.addEventListener('visibilitychange', () => { if (document.hidden) pauseOnFocusLoss(); });
+window.addEventListener('blur', pauseOnFocusLoss);
 function drawPauseScreen() {
   ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, 0, W, H);
   ctx.textAlign = 'center'; ctx.fillStyle = '#FFD700'; ctx.font = "56px 'Bangers', cursive";
@@ -865,5 +890,6 @@ function drawPowerHUD() {
 // ---- BOOT --------------------------------------------------
 initGame();
 updateHUD();
-if (muteBtn) muteBtn.textContent = muted ? '🔇' : '🔊';
+updateMuteButton();
+updatePauseButton();
 requestAnimationFrame(loop);

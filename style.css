@@ -164,7 +164,7 @@ kbd {
 /* ---- LEVEL BADGE ---- */
 #level-badge {
   position: absolute;
-  top: 10px;
+  bottom: 10px;
   right: 12px;
   background: var(--gold);
   color: #1a1a00;
@@ -189,4 +189,11 @@ kbd {
   #stats-bar { gap: 8px; flex-wrap: wrap; justify-content: center; }
   #controls-hint { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { .title-emoji { animation: none; } }
+.control-btn { cursor: pointer; font: inherit; min-width: 44px; min-height: 44px; justify-content: center; }
+.control-btn:focus-visible { outline: 3px solid white; outline-offset: 2px; }
+#touch-hint { display: none; margin-top: 10px; text-align: center; color: #ddd; font-size: .8rem; }
+@media (pointer: coarse), (max-width: 600px) { #touch-hint { display: block; } }
+@media (prefers-reduced-motion: reduce) {
+  #title-bar, .title-emoji, #canvas-wrapper, #stats-bar, #controls-hint { animation: none; }
+  #milestone-toast { transition: none; }
+}
